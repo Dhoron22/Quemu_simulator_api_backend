@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreQuemuSessionRequest;
-use App\Models\quemu_sessions;
+use App\Models\QuemuSessions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -19,7 +19,7 @@ class QuemuSessionsController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        $sessions =  quemu_sessions::forUser(Auth::id())->with(['user'])->latest()->paginate($request->get('per_page', 15));
+        $sessions =  QuemuSessions::forUser(Auth::id())->with(['user'])->latest()->paginate($request->get('per_page', 15));
 
         return response()->json([
             'success' => true,
@@ -43,10 +43,10 @@ class QuemuSessionsController extends Controller
     {
         try {
             //Los datos ya vienen validados desde el FormRequest
-            $validated = $request->validate();
+            $validated = $request->validated();
 
             //Crear la sesion
-            $session = quemu_sessions::create($validated);
+            $session = QuemuSessions::create($validated);
 
             //Log de auditoria
             Log::info('QUEMU session created', [
@@ -79,7 +79,7 @@ class QuemuSessionsController extends Controller
     public function show(string $id): JsonResponse
     {
         try {
-            $session = quemu_sessions::forUser(Auth::id())->with(['user', 'metrics', 'events'])->findOrFail($id);
+            $session = QuemuSessions::forUser(Auth::id())->with(['user', 'metrics', 'events'])->findOrFail($id);
 
             //Agregar estadisticas
             $statistics = $session->getStatistics();
@@ -94,14 +94,14 @@ class QuemuSessionsController extends Controller
             return response()->json([
                 'success' => false,
                 'menssage' => 'Sesion no encontrada o no tiene acceso',
-            ], 404);
+            ], 422);
         }
     }
 
     /**
      * Show the form for editing the specified resource.
      */
-    public function edit(quemu_sessions $quemu_sessions)
+    public function edit(QuemuSessions $quemusessions)
     {
         //
     }
@@ -113,10 +113,10 @@ class QuemuSessionsController extends Controller
     public function update(Request $request, string $id): JsonResponse
     {
         try{
-            $session = quemu_sessions::forUser(Auth::id())->findOrFail($id);
+            $session = QuemuSessions::forUser(Auth::id())->findOrFail($id);
 
             //Validacion simple para update
-            $validated = $request->validated([
+            $validated = $request->validate([
                 'qemu_config' => 'sometimes|array',
                 'qemu_config.memory_mb' => 'sometimes|integer|min:128|max:65536',
                 'qemu_config.cpu_cores' => 'sometimes|integer|min:1|max:32',
@@ -138,7 +138,7 @@ class QuemuSessionsController extends Controller
             return response()->json([
                 'seccess' => false,
                 'message' => 'Sesion no encontrada o no tienes acceso',
-            ], 404);
+            ],422);
         }catch(\Exception $e){
             return response()->json([
                 'success' => false,
@@ -155,20 +155,20 @@ class QuemuSessionsController extends Controller
     public function destroy(string $id): JsonResponse
     {
         try{
-            $session = quemu_sessions::forUser(Auth::id())->findOrFail($id);
+            $session = QuemuSessions::forUser(Auth::id())->findOrFail($id);
 
             //Verificar que no este corriendo
             if(!$session->canBeDeleted()){
                 return response()->json([
                     'seccess' => false,
                     'message' => 'No se puede elminar una sesoin en ejecucion.Detener la sesion primero',
-                ], 404);
+                ], 422);
             }
 
             $session->delete();
 
             Log::info('QUEMU session deleted', [
-                'success_id' => $id,
+                'session_id' => $id,
                 'user_id' => Auth::id(),
             ]);
             return response()->json([
@@ -179,7 +179,7 @@ class QuemuSessionsController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Sesion no encontrada o no tiene acceso',
-            ], 404);
+            ], 422);
         }
     }
 
@@ -192,14 +192,14 @@ class QuemuSessionsController extends Controller
     public function start(string $id): JsonResponse
     {
         try{
-            $session = quemu_sessions::forUser(Auth::id())->findOrFail($id);
+            $session = QuemuSessions::forUser(Auth::id())->findOrFail($id);
 
             //Verificar que no este ya corriendo
             if($session->is_running){
                 return response()->json([
                     'success' =>false,
                     'message' => 'La sesion ya esta en ejecucion',
-                ], 404);
+                ], 400);
             }
 
             //Configuracion de QUEMU
@@ -281,7 +281,7 @@ class QuemuSessionsController extends Controller
     public function stop(string $id): JsonResponse
     {
         try {
-            $session = quemu_sessions::forUser(Auth::id())->findOrFail($id);
+            $session = QuemuSessions::forUser(Auth::id())->findOrFail($id);
 
             // Verificar que esté corriendo
             if (!$session->is_running) {
@@ -334,7 +334,7 @@ class QuemuSessionsController extends Controller
     public function pause(string $id): JsonResponse
     {
         try {
-            $session = quemu_sessions::forUser(Auth::id())->findOrFail($id);
+            $session = QuemuSessions::forUser(Auth::id())->findOrFail($id);
 
             if (!$session->is_running) {
                 return response()->json([
@@ -345,7 +345,7 @@ class QuemuSessionsController extends Controller
 
             // Enviar señal STOP
             if ($session->pid && posix_kill($session->pid, SIGSTOP)) {
-                $session->update(['status' => quemu_sessions::STATUS_PAUSED]);
+                $session->update(['status' => QuemuSessions::STATUS_PAUSED]);
 
                 return response()->json([
                     'success' => true,
@@ -376,9 +376,9 @@ class QuemuSessionsController extends Controller
     public function resume(string $id): JsonResponse
     {
         try {
-            $session = quemu_sessions::forUser(Auth::id())->findOrFail($id);
+            $session = QuemuSessions::forUser(Auth::id())->findOrFail($id);
 
-            if ($session->status !== quemu_sessions::STATUS_PAUSED) {
+            if ($session->status !== QuemuSessions::STATUS_PAUSED) {
                 return response()->json([
                     'success' => false,
                     'message' => 'La sesión no está pausada',
@@ -387,7 +387,7 @@ class QuemuSessionsController extends Controller
 
             // Enviar señal CONT
             if ($session->pid && posix_kill($session->pid, SIGCONT)) {
-                $session->update(['status' => quemu_sessions::STATUS_RUNNING]);
+                $session->update(['status' => QuemuSessions::STATUS_RUNNING]);
 
                 return response()->json([
                     'success' => true,
@@ -418,7 +418,7 @@ class QuemuSessionsController extends Controller
     public function status(string $id): JsonResponse
     {
         try {
-            $session = quemu_sessions::forUser(Auth::id())->findOrFail($id);
+            $session = QuemuSessions::forUser(Auth::id())->findOrFail($id);
 
             $isAlive = $session->process_is_alive;
 

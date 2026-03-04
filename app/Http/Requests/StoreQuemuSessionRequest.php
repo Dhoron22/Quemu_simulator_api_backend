@@ -56,7 +56,7 @@ class StoreQuemuSessionRequest extends FormRequest
             'quemu_config.architecture' => [
                 'nullable',
                 'string',
-                'in:x86_64, i386,arm,aarch64'
+                'in:x86_64,i386,arm,aarch64'
             ],
 
             'quemu_config.kernel_path' => [
@@ -95,7 +95,7 @@ class StoreQuemuSessionRequest extends FormRequest
             'quemu_config.memory_mb' => 'memoria RAM',
             'quemu_config.cpu_cores' => 'nucleos de CPU',
             'quemu_config.architecture' => 'arquitectura',
-            'quemu_cnofig.kernel_path' => 'ruta del kernel'
+            'quemu_config.kernel_path' => 'ruta del kernel'
         ];
     }
 

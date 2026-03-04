@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use App\Models\MemoryMetric;
+use App\Models\MemoryEvent;
 
 class QuemuSessions extends Model
 {
@@ -61,7 +62,7 @@ class QuemuSessions extends Model
     /**
      * Estados validos
      */
-    public static function getVañidStatses(): array{
+    public static function getValidStatses(): array{
         return [
             self::STATUS_RUNNING,
             self::STATUS_STOPPED,
@@ -85,7 +86,7 @@ class QuemuSessions extends Model
      */
     public function metrics(): HasMany
     {
-        return $this->hasMany(MemoryMetric::class, 'sessions_id');
+        return $this->hasMany(MemoryMetric::class, 'session_id');
     }
 
     /**
@@ -93,7 +94,7 @@ class QuemuSessions extends Model
      */
     public function events(): HasMany
     {
-        return $this->hasMany(MemoryEvent::class, 'sessions_id');
+        return $this->hasMany(MemoryEvent::class, 'session_id');
     }
 
     //SCOPES (Query Helpers)
@@ -112,7 +113,7 @@ class QuemuSessions extends Model
      */
     public function scopeStopped($query)
     {
-        return $this->where('status', self::STATUS_STOPPED);
+        return $query->where('status', self::STATUS_STOPPED);
     }
 
     /**
@@ -121,7 +122,7 @@ class QuemuSessions extends Model
      */
     public function scopeWithErrors($query)
     {
-        return $this->where('status', self::STATUS_ERROR);
+        return $query->where('status', self::STATUS_ERROR);
     }
 
     /**
@@ -150,7 +151,7 @@ class QuemuSessions extends Model
      */
     public function scopeActive($query)
     {
-        return $this->whereIn('status', [self::STATUS_RUNNING, self::STATUS_PAUSED]);
+        return $query->whereIn('status', [self::STATUS_RUNNING, self::STATUS_PAUSED]);
     }
 
     /**
@@ -159,7 +160,7 @@ class QuemuSessions extends Model
      */
     public function scopeLatest($query)
     {
-        return $this->orderBy('created_at', 'desc');
+        return $query->orderBy('created_at', 'desc');
     }
 
     //ACCESSORS (Getters-Campos Virtuales)
@@ -186,7 +187,7 @@ class QuemuSessions extends Model
      * Accesor: Verficar si la sesion tiene errores
      * Uso:$session->has_error
      */
-    public function getHasErrorAttrbute():bool
+    public function getHasErrorAttribute():bool
     {
         return $this->status === self::STATUS_ERROR;
     }
@@ -226,10 +227,10 @@ class QuemuSessions extends Model
 
     /**
      * Accesor: Verficar si el proceso QUEMU sigue corriendo
-     * Uso: $session->preoccess_is_alive
+     * Uso: $session->proccess_is_alive
      * Retorna: true/false
      */
-    public function getPreoccessIsAliveAttribute(): bool
+    public function getProccessIsAliveAttribute(): bool
     {
         if(!$this->pid){
             return false;

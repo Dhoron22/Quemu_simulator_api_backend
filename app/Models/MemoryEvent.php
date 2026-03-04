@@ -40,9 +40,9 @@ class MemoryEvent extends Model
     /**
      * Cast (Conversion automatica de tipos)
      */
-    protected $cast =[
+    protected $casts =[
         'session_id' => 'integer',
-        'address' => 'integer',
+        'address' => 'string',
         'size' => 'integer',
         'process_id' => 'integer',
         'metadata' => 'array', //JSON -> Array automaticamente
@@ -58,7 +58,7 @@ class MemoryEvent extends Model
     const TYPE_VMALLOC = 'vmalloc';
     const TYPE_VFREE = 'vfree';
     const TYPE_OOM = 'oom';
-    const TYPE_PAGE_ALLOCATION = ' page_allocation';
+    const TYPE_PAGE_ALLOCATION = 'page_allocation';
     const TYPE_PAGE_FREE = 'page_free';
     const TYPE_TLB_MISS = 'tlb_miss';
 
@@ -104,7 +104,7 @@ class MemoryEvent extends Model
      * Un evento pertenece a una seson de QUEMU
      */
 
-    public function sesion(): BelongsTo
+    public function session(): BelongsTo
     {
         return $this->belongsTo(QuemuSessions::class, 'session_id');
     }
@@ -295,7 +295,7 @@ class MemoryEvent extends Model
      *
      * Uso: $event->is_critical
      */
-    public function getIsCrticalAttribute(): bool
+    public function getIsCriticalAttribute(): bool
     {
         return $this->severity === self::SEVERITY_CRITICAL;
     }
@@ -397,7 +397,7 @@ class MemoryEvent extends Model
      * Uso: $event->event_color
      * Retorna: 'success', 'danger', 'warning', 'info'
      */
-    public function getEventColorAttrbute(): string
+    public function getEventColorAttribute(): string
     {
         return match($this->event_type){
             self::TYPE_KMALLOC, self::TYPE_VMALLOC, self::TYPE_PAGE_ALLOCATION => 'success',
@@ -454,7 +454,7 @@ class MemoryEvent extends Model
      */
     public function getIsAllocationAttribute():bool
     {
-        return in_array($this->event_typr, [
+        return in_array($this->event_type, [
             self::TYPE_KMALLOC,
             self::TYPE_VMALLOC,
             self::TYPE_PAGE_ALLOCATION,
@@ -522,7 +522,7 @@ class MemoryEvent extends Model
      */
     public function setAddressAttribute($value): void
     {
-        $this->attrbutes['address'] = max(0, $value);
+        $this->attributes['address'] = max(0, $value);
     }
 
     /**

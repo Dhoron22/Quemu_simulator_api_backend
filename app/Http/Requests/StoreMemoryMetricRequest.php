@@ -38,7 +38,7 @@ class StoreMemoryMetricRequest extends FormRequest
             'session_id' => [
                 'required',
                 'integer',
-                'exist:quemu_sessions,id'
+                'exists:quemu_sessions,id'
                 ],
 
             //Metricas de heap

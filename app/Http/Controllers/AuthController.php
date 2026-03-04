@@ -50,18 +50,18 @@ class AuthController extends Controller
      */
     public function login(Request $request):JsonResponse
     {
-        $validate = $request->validate([
+        $validated = $request->validate([
             'email'=> 'required|email',
             'password' => 'required',
         ]);
 
-        if(!Auth::attempt($validate)){
+        if(!Auth::attempt($validated)){
             throw ValidationException::withMessages([
                 'email' => ['Las credenciales proporcionadas son incorrectas.'],
             ]);
         }
 
-        $user = User::where('email', $validate['email'])->first();
+        $user = User::where('email', $validated['email'])->first();
         //Crear token
         $token = $user->createToken('auth_token')->plainTextToken;
 

@@ -19,8 +19,8 @@ return new class extends Migration
 
 
             //metricas de  Heap (bigint para > 2gb)
-            $table->bigInteger('heap_used')->comment('Bytes de heap usados');
-            $table->bigInteger('heap_free')->comment('Bytes de heap libres');
+            $table->unsignedBigInteger('heap_used')->comment('Bytes de heap usados');
+            $table->unsignedBigInteger('heap_free')->comment('Bytes de heap libres');
 
             //metricas de paginas
             $table->integer('pages_allocated')->comment('Numero de paginas asignadas');
@@ -55,7 +55,10 @@ return new class extends Migration
             $table->index('measured_at', 'idx_measured');
         });
          // Compresión de filas (ahorra ~50% espacio en disco)
+            if (DB::getDriverName() === 'mysql') {
             DB::statement('ALTER TABLE memory_metrics ROW_FORMAT=COMPRESSED');
+            DB::statement('ALTER TABLE memory_events ROW_FORMAT=COMPRESSED');
+            }
 
              // Optimizar para inserts masivos (solo si insertas > 1000/segundo)
             // DB::statement('ALTER TABLE memory_metrics ENGINE=InnoDB ROW_FORMAT=DYNAMIC');

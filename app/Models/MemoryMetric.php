@@ -20,7 +20,7 @@ class MemoryMetric extends Model
      */
     protected $fillable = [
         'session_id',
-        'heap_user',
+        'heap_used',
         'heap_free',
         'pages_allocated',
         'pages_free',
@@ -50,7 +50,7 @@ class MemoryMetric extends Model
 
     const BYTES_PER_KB = 1024;
     const BYTES_PER_MB = 1048576; //1024*1024
-    const BYTES_PER_GB = 1073747824; //1024*1024*1024
+    const BYTES_PER_GB = 1073741824; //1024*1024*1024
     const DEFAULT_PAGE_SIZE = 4096; //4KB por pagina
 
     /**
@@ -174,7 +174,7 @@ class MemoryMetric extends Model
      *
      * Uso: $metric->heap_used_mb
      */
-    public function getHeapUsedMbAttributo(): float
+    public function getHeapUsedMbAttribute(): float
     {
         return round($this->heap_used / self::BYTES_PER_MB, 2);
     }
@@ -311,7 +311,7 @@ class MemoryMetric extends Model
     /**
      * Mutator: Validar que heap_used sea positivo
      */
-    public function setHeapUsedAttibute($value): void
+    public function setHeapUsedAttribute($value): void
     {
         $this->attributes['heap_used'] = max(0, $value);
     }
